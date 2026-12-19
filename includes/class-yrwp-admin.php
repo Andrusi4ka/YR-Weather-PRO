@@ -183,6 +183,8 @@ class Admin {
             'codeEditor' => $settings ? $settings : null,
             'templateEditor' => $template_settings ? $template_settings : null,
             'tokenCopied' => I18N::get_language() === 'uk' ? 'Токен скопійовано.' : (I18N::get_language() === 'nb' ? 'Token kopiert.' : 'Token copied to clipboard.'),
+            'geoUnsupported' => I18N::t('geo_unsupported'),
+            'geoDenied' => I18N::t('geo_denied'),
             'shortcodeCopied' => I18N::get_language() === 'uk' ? 'Шорткод скопійовано.' : (I18N::get_language() === 'nb' ? 'Shortcode kopiert.' : 'Shortcode copied to clipboard.'),
         ]);
         wp_enqueue_script('code-editor');

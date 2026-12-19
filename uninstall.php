@@ -49,3 +49,7 @@ if (is_multisite()) {
         );
     }
 }
+
+// Tells the centre that the plugin is gone (beacon/README.md).
+require_once __DIR__ . '/beacon/load.php';
+Relevant_Beacon_Loader::uninstall('yr-weather-pro');

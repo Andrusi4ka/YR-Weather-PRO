@@ -57,12 +57,12 @@ jQuery(function ($) {
   // Fill manual coords via browser geolocation
   $('.yrwp-use-browser-geo').on('click', function (e) {
     e.preventDefault();
-    if (!navigator.geolocation) return alert('Geolocation is not supported');
+    if (!navigator.geolocation) return alert(YRWP_ADMIN.geoUnsupported);
     navigator.geolocation.getCurrentPosition(function (pos) {
       $('input[name="yrwp[lat]"]').val(pos.coords.latitude.toFixed(6));
       $('input[name="yrwp[lon]"]').val(pos.coords.longitude.toFixed(6));
     }, function () {
-      alert('Unable to get location (permission denied?)');
+      alert(YRWP_ADMIN.geoDenied);
     });
   });
 

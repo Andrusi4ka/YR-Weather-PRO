@@ -1,4 +1,14 @@
+<img src="docs/icon.svg" width="96" alt="" align="right">
+
 # YR Weather Pro
+
+Weather widgets for WordPress with data from MET Norway (yr.no): current weather, today, 7 or 9 days.
+
+![9 days, compact template](assets/images/screen-12.png)
+
+![Today, default template](assets/images/screen-1.png)
+
+![Current weather, default template](assets/images/screen-2.png)
 
 ## Installation And Updates
 
@@ -7,7 +17,13 @@
 
 Newer versions then appear under `Plugins` like any other update. Widgets and settings are stored in the database and are kept across updates.
 
-To publish a version: raise `Version` and `YRWP_VERSION` in `yr-weather-pro.php`, `Stable tag` and the changelog in `readme.txt`, commit, then push a tag `vX.Y.Z`. The release workflow builds `yr-weather-pro.zip` and attaches it to the release.
+To publish a version: raise `Version` and `YRWP_VERSION` in `yr-weather-pro.php`, `Stable tag` and the changelog in `readme.txt`, commit, then push a tag `vX.Y.Z`. The release workflow builds `yr-weather-pro.zip` and `update.json` (`.github/update-json.php`) and attaches both to the release. Sites read `update.json`, not GitHub's API, which allows only 60 requests an hour from one server. A git working copy is never offered updates.
+
+## Reports to Relevant
+
+Once a day, and when one of Relevant's plugins is installed, updated, activated, deactivated or deleted, the site tells Relevant AS its address, its WordPress and PHP versions, the plugin's version and the newer one WordPress offers, how many users of each role have access, and the role (never the name) of the user behind the change; also what the plugin says of itself: its description, author, requirements, latest changes and the pictures of its README. This is how Relevant knows where a fix is needed. Relevant can ask the site to report or to update the plugin. Nothing runs on the site's own pages.
+
+See [beacon/README.md](beacon/README.md).
 
 ## 1. What This Plugin Is and What It Is For
 
@@ -445,8 +461,6 @@ Logic:
 
 - email is added to the User-Agent for the MET API;
 
-![screen](./screens/screen-1.png)
-
 ### 8.2. Weather Widgets (CPT List)
 
 Post type:
@@ -461,8 +475,6 @@ Available from here:
 - editing an existing widget;
 - creating a new widget;
 - shortcode in the list column.
-
-![screen](./screens/screen-2.png)
 
 ### 8.3. Widget Edit Screen
 
@@ -505,7 +517,7 @@ For example:
 - city fields are shown only for `city`;
 - lat/lon fields are shown only for `manual_coords`.
 
-![screen](./screens/screen-3.gif)
+![Editing a widget: period, template, location, update frequency, data credit](docs/screenshot-widget.png)
 
 ### 8.4. Icons
 
@@ -533,9 +545,7 @@ Characteristics:
 - detail icons show the corresponding placeholder token;
 - SVGs are sanitized before saving.
 
-![screen](./screens/screen-4.png)
-
-![screen](./screens/screen-5.png)
+![Icons: the built-in set and your own SVG files](docs/screenshot-icons.png)
 
 ### 8.5. Info
 
@@ -553,7 +563,7 @@ The page content is built from:
 
 - `I18N::info_content()`
 
-![screen](./screens/screen-6.png)
+![Info: where the data comes from and what is stored](docs/screenshot-info.png)
 
 ## 9. Plugin Structure
 

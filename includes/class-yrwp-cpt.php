@@ -256,30 +256,30 @@ class CPT
             <label><input type="radio" name="yrwp[location_mode]" value="manual_coords" ' . checked('manual_coords', $location_mode, false) . '> ' . esc_html(I18N::t('manual_coords')) . '</label><br>
             <label><input type="radio" name="yrwp[location_mode]" value="city" ' . checked('city', $location_mode, false) . '> ' . esc_html(I18N::t('city_search')) . '</label><br>
             <label><input type="radio" name="yrwp[location_mode]" value="visitor_geo" ' . checked('visitor_geo', $location_mode, false) . '> ' . esc_html(I18N::t('visitor_geolocation')) . '</label>
-            <p class="description">Visitor geolocation uses JS + REST call. Cache is per coordinate pair.</p>
+            <p class="description">' . esc_html(I18N::t('visitor_geo_help')) . '</p>
         </td></tr>';
          
         echo '<tr class="yrwp-row-city"><th scope="row">' . esc_html(I18N::t('city')) . '</th><td>
-            <input type="text" class="regular-text yrwp-city" name="yrwp[city_name]" value="' . esc_attr($city_name) . '" placeholder="Start typing city...">
+            <input type="text" class="regular-text yrwp-city" name="yrwp[city_name]" value="' . esc_attr($city_name) . '" placeholder="' . esc_attr(I18N::t('city_placeholder')) . '">
             <input type="hidden" name="yrwp[city_lat]" value="' . esc_attr($city_lat) . '">
             <input type="hidden" name="yrwp[city_lon]" value="' . esc_attr($city_lon) . '">
             <input type="hidden" name="yrwp[city_timezone]" value="' . esc_attr($city_timezone) . '">
-            <p class="description">Autocomplete uses a geocoding API (can be replaced).</p>
+            <p class="description">' . esc_html(I18N::t('city_help')) . '</p>
         </td></tr>';
          
         echo '<tr class="yrwp-row-manual"><th scope="row">' . esc_html(I18N::t('manual_coordinates')) . '</th><td>
             <input type="text" name="yrwp[lat]" value="' . esc_attr($lat) . '" placeholder="lat" style="width:120px;">
             <input type="text" name="yrwp[lon]" value="' . esc_attr($lon) . '" placeholder="lon" style="width:120px;">
-            <button type="button" class="button yrwp-use-browser-geo">Use my current location</button>
-            <p class="description">Uses navigator.geolocation to fill lat/lon.</p>
+            <button type="button" class="button yrwp-use-browser-geo">' . esc_html(I18N::t('use_my_location')) . '</button>
+            <p class="description">' . esc_html(I18N::t('coords_help')) . '</p>
         </td></tr>';
          
         echo '<tr><th scope="row">' . esc_html(I18N::t('update_frequency')) . '</th><td>
             <select name="yrwp[refresh]">
-                <option value="900" ' . selected(900, $refresh, false) . '>Every 15 min</option>
-                <option value="1800" ' . selected(1800, $refresh, false) . '>Every 30 min</option>
-                <option value="3600" ' . selected(3600, $refresh, false) . '>Every 1 hour</option>
-                <option value="10800" ' . selected(10800, $refresh, false) . '>Every 3 hours</option>
+                <option value="900" ' . selected(900, $refresh, false) . '>' . esc_html(I18N::t('every_15_min')) . '</option>
+                <option value="1800" ' . selected(1800, $refresh, false) . '>' . esc_html(I18N::t('every_30_min')) . '</option>
+                <option value="3600" ' . selected(3600, $refresh, false) . '>' . esc_html(I18N::t('every_hour')) . '</option>
+                <option value="10800" ' . selected(10800, $refresh, false) . '>' . esc_html(I18N::t('every_3_hours')) . '</option>
             </select>
         </td></tr>';
 
@@ -293,89 +293,89 @@ class CPT
         </td></tr>';
 
         echo '<tr class="yrwp-only-non-manual"><th scope="row">' . esc_html(I18N::t('custom_css_class')) . '</th><td>
-            <input type="text" class="regular-text" name="yrwp[custom_class]" value="' . esc_attr($custom_class) . '" placeholder="e.g. my-weather-block">
+            <input type="text" class="regular-text" name="yrwp[custom_class]" value="' . esc_attr($custom_class) . '" placeholder="' . esc_attr(I18N::t('css_class_example')) . '">
         </td></tr>';
 
         echo '<tr class="yrwp-only-non-json yrwp-editor-row yrwp-editor-row-css"><th scope="row">' . esc_html(I18N::t('custom_css')) . '</th><td>
             <textarea id="yrwp_custom_css" name="yrwp[custom_css]" rows="10" class="large-text code" placeholder=".my-weather-block { }">' . esc_textarea($custom_css) . '</textarea>
-            <p class="description">Syntax highlighting via WordPress Code Editor.</p>
+            <p class="description">' . esc_html(I18N::t('css_help')) . '</p>
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-current-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Manual template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-current-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('manual_template')) . '</th><td>
             <textarea id="yrwp_manual_template_current" name="yrwp[manual_templates][current]" rows="16" class="large-text code" placeholder="' . esc_attr(self::default_manual_template('current')) . '">' . esc_textarea($manual_template_current) . '</textarea>
-            <p class="description">HTML template with tokens like <code>{{ temperature }}</code> and <code>{{ weather_icon }}</code>. PHP is not executed here.</p>
+            <p class="description">' . wp_kses_post(I18N::t('manual_help_current')) . '</p>
             ' . self::render_manual_template_help('current') . '
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual"><th scope="row">Measurement units</th><td>
-            <label><input type="checkbox" name="yrwp[manual_show_units]" value="1" ' . checked(1, $manual_show_units, false) . '> Show measurement units in Manual tokens</label>
-            <p class="description">Affects formatted Manual placeholders like <code>{{ temperature }}</code>, <code>{{ wind }}</code>, <code>{{ min_temperature }}</code>. Raw <code>*_value</code> placeholders are always without units.</p>
+        echo '<tr class="yrwp-only-manual"><th scope="row">' . esc_html(I18N::t('measurement_units')) . '</th><td>
+            <label><input type="checkbox" name="yrwp[manual_show_units]" value="1" ' . checked(1, $manual_show_units, false) . '> ' . esc_html(I18N::t('show_units')) . '</label>
+            <p class="description">' . wp_kses_post(I18N::t('units_help')) . '</p>
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-today-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Manual template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-today-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('manual_template')) . '</th><td>
             <textarea id="yrwp_manual_template_today" name="yrwp[manual_templates][today]" rows="16" class="large-text code" placeholder="' . esc_attr(self::default_manual_template('today')) . '">' . esc_textarea($manual_template_today) . '</textarea>
-            <p class="description">HTML template with general tokens like <code>{{ date }}</code>, <code>{{ updated_at }}</code> and block token <code>{{ hourly_blocks }}</code>. PHP is not executed here.</p>
+            <p class="description">' . wp_kses_post(I18N::t('manual_help_today')) . '</p>
             ' . self::render_manual_template_help('today') . '
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-today-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Hourly block template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-today-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('hourly_block_template')) . '</th><td>
             <textarea id="yrwp_manual_template_today_item" name="yrwp[manual_templates][today_item]" rows="14" class="large-text code" placeholder="' . esc_attr(self::default_manual_item_template('today')) . '">' . esc_textarea($manual_template_today_item) . '</textarea>
-            <p class="description">Template for one hourly block. This template is repeated inside <code>{{ hourly_blocks }}</code>.</p>
+            <p class="description">' . wp_kses_post(I18N::t('hourly_block_help')) . '</p>
             ' . self::render_manual_template_help('today_item') . '
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-today-manual"><th scope="row">Hour step</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-today-manual"><th scope="row">' . esc_html(I18N::t('hour_step')) . '</th><td>
             <select name="yrwp[today_manual_step]">
-                <option value="1" ' . selected(1, $today_manual_step, false) . '>Show every hour</option>
-                <option value="2" ' . selected(2, $today_manual_step, false) . '>Show every 2 hours</option>
-                <option value="3" ' . selected(3, $today_manual_step, false) . '>Show every 3 hours</option>
+                <option value="1" ' . selected(1, $today_manual_step, false) . '>' . esc_html(I18N::t('step_1')) . '</option>
+                <option value="2" ' . selected(2, $today_manual_step, false) . '>' . esc_html(I18N::t('step_2')) . '</option>
+                <option value="3" ' . selected(3, $today_manual_step, false) . '>' . esc_html(I18N::t('step_3')) . '</option>
             </select>
-            <p class="description">Controls which hourly rows are used in the today manual placeholders.</p>
+            <p class="description">' . esc_html(I18N::t('step_help')) . '</p>
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-7-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Manual template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-7-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('manual_template')) . '</th><td>
             <textarea id="yrwp_manual_template_7" name="yrwp[manual_templates][7]" rows="16" class="large-text code" placeholder="' . esc_attr(self::default_manual_template('7')) . '">' . esc_textarea($manual_template_7) . '</textarea>
-            <p class="description">HTML template with general tokens like <code>{{ days_count }}</code>, <code>{{ updated_at }}</code> and block token <code>{{ daily_blocks }}</code>. PHP is not executed here.</p>
+            <p class="description">' . wp_kses_post(I18N::t('manual_help_days')) . '</p>
             ' . self::render_manual_template_help('7') . '
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-7-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Day block template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-7-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('day_block_template')) . '</th><td>
             <textarea id="yrwp_manual_template_7_item" name="yrwp[manual_templates][7_item]" rows="14" class="large-text code" placeholder="' . esc_attr(self::default_manual_item_template('7')) . '">' . esc_textarea($manual_template_7_item) . '</textarea>
-            <p class="description">Template for one day block. This template is repeated inside <code>{{ daily_blocks }}</code>.</p>
+            <p class="description">' . wp_kses_post(I18N::t('day_block_help')) . '</p>
             ' . self::render_manual_template_help('7_item') . '
         </td></tr>';
 
         echo '<tr class="yrwp-only-manual yrwp-only-7-manual"><th scope="row">' . esc_html(I18N::t('show_today_day')) . '</th><td>
             <label><input type="checkbox" name="yrwp[manual_show_today_7]" value="1" ' . checked(1, $manual_show_today_7, false) . '> ' . esc_html(I18N::t('show_today_day')) . '</label>
-            <p class="description">If disabled, today is excluded from Manual 7-day placeholders and day blocks.</p>
+            <p class="description">' . esc_html(I18N::t('without_today_help')) . '</p>
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-9-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Manual template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-9-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('manual_template')) . '</th><td>
             <textarea id="yrwp_manual_template_9" name="yrwp[manual_templates][9]" rows="16" class="large-text code" placeholder="' . esc_attr(self::default_manual_template('9')) . '">' . esc_textarea($manual_template_9) . '</textarea>
-            <p class="description">HTML template with general tokens like <code>{{ days_count }}</code>, <code>{{ updated_at }}</code> and block token <code>{{ daily_blocks }}</code>. PHP is not executed here.</p>
+            <p class="description">' . wp_kses_post(I18N::t('manual_help_days')) . '</p>
             ' . self::render_manual_template_help('9') . '
         </td></tr>';
 
-        echo '<tr class="yrwp-only-manual yrwp-only-9-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">Day block template</th><td>
+        echo '<tr class="yrwp-only-manual yrwp-only-9-manual yrwp-editor-row yrwp-editor-row-manual"><th scope="row">' . esc_html(I18N::t('day_block_template')) . '</th><td>
             <textarea id="yrwp_manual_template_9_item" name="yrwp[manual_templates][9_item]" rows="14" class="large-text code" placeholder="' . esc_attr(self::default_manual_item_template('9')) . '">' . esc_textarea($manual_template_9_item) . '</textarea>
-            <p class="description">Template for one day block. This template is repeated inside <code>{{ daily_blocks }}</code>.</p>
+            <p class="description">' . wp_kses_post(I18N::t('day_block_help')) . '</p>
             ' . self::render_manual_template_help('9_item') . '
         </td></tr>';
 
         echo '<tr class="yrwp-only-manual yrwp-only-9-manual"><th scope="row">' . esc_html(I18N::t('show_today_day')) . '</th><td>
             <label><input type="checkbox" name="yrwp[manual_show_today_9]" value="1" ' . checked(1, $manual_show_today_9, false) . '> ' . esc_html(I18N::t('show_today_day')) . '</label>
-            <p class="description">If disabled, today is excluded from Manual 9-day placeholders and day blocks.</p>
+            <p class="description">' . esc_html(I18N::t('without_today_help')) . '</p>
         </td></tr>';
 
         echo '<tr class="yrwp-only-manual yrwp-row-custom-short-text">
-            <th scope="row"><label for="yrwp_custom_short_text">Short text</label></th>
+            <th scope="row"><label for="yrwp_custom_short_text">' . esc_html(I18N::t('short_text')) . '</label></th>
             <td>
-                <input type="text" id="yrwp_custom_short_text" name="yrwp[custom_short_text]" value="' . esc_attr($custom_short_text) . '" class="regular-text yrwp-field yrwp-field-short-text" placeholder="e.g. Last update from our station">
+                <input type="text" id="yrwp_custom_short_text" name="yrwp[custom_short_text]" value="' . esc_attr($custom_short_text) . '" class="regular-text yrwp-field yrwp-field-short-text" placeholder="' . esc_attr(I18N::t('short_text_example')) . '">
             </td>
         </tr>';
 
         echo '<tr class="yrwp-only-manual yrwp-row-custom-long-text">';
-        echo '<th scope="row"><label for="yrwp_custom_long_text">Long text</label></th>';
+        echo '<th scope="row"><label for="yrwp_custom_long_text">' . esc_html(I18N::t('long_text')) . '</label></th>';
         echo '<td>';
         wp_editor(
             $custom_long_text,
@@ -701,8 +701,8 @@ HTML;
             'nb' => [
                 'available_tokens' => 'Tilgjengelige tokens',
                 'token_help_forecast_time' => 'Prognosetid. (Eksempel: 10:30)',
-                'token_help_now_time' => 'Gjeldende tid nar widgeten rendres. (Eksempel: 14:25)',
-                'token_help_hourly_blocks' => 'Renderte HTML-blokker for hver valgt time. (Eksempel: gjentatte kort med tid, ikon og vaerdata)',
+                'token_help_now_time' => 'Gjeldende tid når widgeten rendres. (Eksempel: 14:25)',
+                'token_help_hourly_blocks' => 'Renderte HTML-blokker for hver valgt time. (Eksempel: gjentatte kort med tid, ikon og værdata)',
                 'token_help_daily_blocks' => 'Renderte HTML-blokker for hver valgt dag. (Eksempel: gjentatte dagkort med dato, ikon og temperaturer)',
             ],
             'uk' => [

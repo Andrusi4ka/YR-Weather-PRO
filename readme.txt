@@ -4,7 +4,7 @@ Tags: weather, forecast, yr, met norway, widget
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 9.1.1
+Stable tag: 9.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,8 @@ YR Weather Pro adds a "YR Weather" menu where administrators create weather widg
 Weather data: [MET Norway](https://www.met.no/), licensed under CC BY 4.0 (the default templates show a credit line, which each widget can switch off). City search and time zones: [Open-Meteo](https://open-meteo.com/).
 
 Bundles [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker) 5 (MIT).
+
+Reports to Relevant: once a day, and when one of Relevant's plugins is installed, updated, switched on or off or deleted, the site tells Relevant AS its address, its WordPress and PHP versions, the plugin's version and the newer one WordPress offers, how many users of each role have access, and the role (never the name) of the user behind the change; also what the plugin says of itself: its description, author, requirements, latest changes and the pictures of its README. This is how Relevant knows where a fix is needed. Relevant can ask the site to report or to update the plugin. Nothing runs on the site's own pages.
 
 == Installation ==
 
@@ -45,6 +47,12 @@ Its settings, all weather widgets and the cached forecasts.
 From this plugin's GitHub releases. The plugin header's "Update URI" stops WordPress from offering a wordpress.org plugin of the same folder name.
 
 == Changelog ==
+
+= 9.2.0 =
+* Norwegian texts with å, æ and ø, on the site ("Søndag", "Tåke", "Snø") and in the admin.
+* Editing a widget: the remaining English texts are translated into Norwegian and Ukrainian.
+* Reports to Relevant: the site tells Relevant AS which version of YR Weather Pro it has and when it is installed, updated, switched on or off or deleted, so Relevant knows where an update is needed, and can update it from afar. No widgets, visitor locations or contact e-mail are sent; what is sent is listed in the plugin's description. The widgets work as before.
+* Updates: the site reads one small file of the latest release instead of asking GitHub's API, which allows few requests from one server. No more "Could not determine if updates are available" (HTTP status code: 403) where many sites or plugins share a server. This update itself may still meet it once: try again an hour later.
 
 = 9.1.1 =
 * "Settings" link next to Deactivate in the Plugins list.

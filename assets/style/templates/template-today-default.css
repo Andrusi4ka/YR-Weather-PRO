@@ -1,9 +1,17 @@
 .yrwp-template-today-default {
   --yrwp-today-border: #d8dde6;
+  --yrwp-today-text: #1d2327;
   --yrwp-today-muted: #5f6b7a;
   --yrwp-today-surface: linear-gradient(180deg, #ffffff 0%, #f5f8fc 100%);
   --yrwp-today-accent: #0f5f9a;
   --yrwp-today-shadow: 0 14px 32px rgba(24, 53, 82, 0.08);
+}
+
+/* Dark whatever the theme's text colour is: the cards are always white. */
+.yrwp-today-default__hero,
+.yrwp-today-default__card,
+.yrwp-today-default__title {
+  color: var(--yrwp-today-text);
 }
 
 .yrwp-today-default {

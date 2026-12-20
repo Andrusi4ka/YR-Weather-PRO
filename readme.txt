@@ -2,9 +2,9 @@
 Contributors: andrusi4ka
 Tags: weather, forecast, yr, met norway, widget
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 9.2.0
+Stable tag: 9.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,14 +12,16 @@ Weather widgets with data from MET Norway (yr.no): current weather, today, 7 or 
 
 == Description ==
 
-YR Weather Pro adds a "YR Weather" menu where administrators create weather widgets and place them with `[yr_weather id="123"]`.
+YR Weather Pro adds a "YR Weather" menu where administrators, and the roles they choose, create weather widgets and place them with `[yr_weather id="123"]`.
 
 * Any number of widgets, each with its own location: coordinates, a city (with search) or the visitor's location from the browser.
 * Periods: current weather, today, 7 days, 9 days.
 * Templates: default, compact, manual (your own HTML with tokens) and JSON.
-* Choice of fields, custom texts, custom CSS class and CSS per widget.
+* A live preview beside the settings, as on a computer, a tablet or a phone.
+* Custom texts, CSS class and CSS per widget.
+* What each role may do: edit, add or delete widgets.
 * Own SVG icons from `wp-content/uploads/yrwp-icons/`, theme template overrides in `your-theme/yr-weather-pro/`.
-* Forecasts cached per widget; texts in English, Norwegian and Ukrainian, following the WordPress language.
+* One cached forecast per place, shared by its widgets; texts in English, Norwegian and Ukrainian, following the WordPress language.
 
 Weather data: [MET Norway](https://www.met.no/), licensed under CC BY 4.0 (the default templates show a credit line, which each widget can switch off). City search and time zones: [Open-Meteo](https://open-meteo.com/).
 
@@ -40,13 +42,27 @@ Later versions are offered under Plugins like any other update.
 
 = What is removed when I delete the plugin? =
 
-Its settings, all weather widgets and the cached forecasts.
+Everything it stored: its settings, all weather widgets (those in the trash too), your own icons in the uploads folder and the cached forecasts, on every site of a network.
 
 = Where do updates come from? =
 
 From this plugin's GitHub releases. The plugin header's "Update URI" stops WordPress from offering a wordpress.org plugin of the same folder name.
 
 == Changelog ==
+
+= 9.3.0 =
+* New edit screen for a widget: Location, Look, Template and Advanced, pictures of the templates to choose from, and a live preview on a computer, a tablet or a phone, light or dark.
+* The list of widgets shows where each one is, how it looks and whether it is on. Icons and Info are now tabs under Settings.
+* Roles: under Settings > Roles administrators choose which roles may edit, add or delete widgets. Own HTML and CSS stay with those WordPress lets put any code on the site.
+* Ukrainian, Norwegian or English for your own settings screens, whatever the site's language.
+* A warning before you leave a widget or the settings with changes not saved, and this window with the news after an update.
+* Times, dates and the days of a forecast follow the place's own time zone, also "Updated", which used the site's.
+* Widgets of the same place share one request to MET Norway. When MET does not answer, the last forecast is shown and pages no longer wait.
+* Fixed: saving a widget on WordPress 7.2 broke the classes and styles in your own HTML. Templates it broke are repaired when they are shown; a second class or a style that was lost has to be written again.
+* Fixed: a widget with the visitor's location and your own HTML or JSON stayed at "Loading", as did any visitor widget on a page kept in a cache for a day.
+* Fixed: a widget in the trash was still shown; custom CSS with "<" was cut off.
+* Security: own SVG icons are cleaned more strictly, and one visitor can no longer make the site fetch forecasts for any number of made-up places.
+* Deleting the plugin removes everything it stored, also widgets in the trash and your own icons, on every site of a network.
 
 = 9.2.0 =
 * Norwegian texts with å, æ and ø, on the site ("Søndag", "Tåke", "Snø") and in the admin.

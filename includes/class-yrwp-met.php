@@ -1,121 +1,117 @@
 <?php
+
 namespace YRWP;
 
 if (!defined('ABSPATH')) exit;
 
-class MET {
-    public static function user_agent() : string {
-        $opts = get_option(Admin::OPT_KEY, []);
-        $email = $opts['user_agent_email'] ?? '';
-        $site = home_url();
-        $ua = 'YRWP/' . YRWP_VERSION . ' ' . $site;
-        if ($email) $ua .= ' ' . $email;
-        return $ua;
+/**
+ * Forecasts from MET Norway and time zones from Open-Meteo, kept in
+ * transients: one forecast per place, whichever widgets show it.
+ */
+class MET
+{
+    private const FORECAST = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
+    private const ZONE = 'https://api.open-meteo.com/v1/forecast';
+
+    /** How long a forecast is kept for when no newer one can be had. */
+    private const KEEP = 6 * HOUR_IN_SECONDS;
+
+    /** How long a service that did not answer is left alone: no page waits for it again until then. */
+    private const RETRY = 5 * MINUTE_IN_SECONDS;
+
+    private static function user_agent(): string
+    {
+        $options = get_option(Admin::OPT_KEY, []);
+
+        return trim('YRWP/' . YRWP_VERSION . ' ' . home_url() . ' ' . ($options['user_agent_email'] ?? ''));
     }
 
-    public static function fetch_compact(float $lat, float $lon) : array {
-        // MET asks for at most 4 decimals (it ignores the rest).
-        $url = add_query_arg([
-            'lat' => round($lat, 4),
-            'lon' => round($lon, 4),
-        ], 'https://api.met.no/weatherapi/locationforecast/2.0/compact');
-
-        $resp = wp_remote_get($url, [
-            'timeout' => 15,
-            'headers' => [
-                'User-Agent' => self::user_agent(), // MET requires an identifying User-Agent.
-            ],
+    /**
+     * @return array|null The answer, null when there is none.
+     */
+    private static function ask(string $url, array $args, int $timeout): ?array
+    {
+        $response = wp_remote_get(add_query_arg($args, $url), [
+            'timeout' => $timeout,
+            'headers' => ['User-Agent' => self::user_agent()], // MET requires an identifying one.
         ]);
-
-        if (is_wp_error($resp)) {
-            return ['ok' => false, 'error' => $resp->get_error_message()];
+        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            return null;
         }
+        $data = json_decode(wp_remote_retrieve_body($response), true);
 
-        $code = wp_remote_retrieve_response_code($resp);
-        $body = wp_remote_retrieve_body($resp);
-        $data = json_decode($body, true);
-
-        if ($code !== 200 || !is_array($data)) {
-            return ['ok' => false, 'error' => 'API error', 'status' => $code];
-        }
-
-        return ['ok' => true, 'data' => $data];
+        return is_array($data) ? $data : null;
     }
 
-    public static function normalize_timezone($timezone): string {
-        $timezone = trim((string) $timezone);
-        if ($timezone === '') {
-            return '';
+    /** MET asks for at most 4 decimals (it ignores the rest). */
+    private static function place(float $lat, float $lon): string
+    {
+        return md5(sprintf('%.4F:%.4F', $lat, $lon));
+    }
+
+    /**
+     * @param float $lat Latitude.
+     * @param float $lon Longitude.
+     * @param int   $ttl Seconds a kept forecast is good for.
+     * @return array|null [data => MET's answer, updated_at => timestamp]; the
+     *                    last one kept while MET does not answer, null without it.
+     */
+    public static function forecast(float $lat, float $lon, int $ttl): ?array
+    {
+        $kept = self::kept($lat, $lon);
+        $place = self::place($lat, $lon);
+        if ($kept && $kept['updated_at'] > time() - max(MINUTE_IN_SECONDS, $ttl)) {
+            return $kept;
         }
+        if (get_transient('yrwp_retry_' . $place)) {
+            return $kept;
+        }
+
+        $data = self::ask(self::FORECAST, ['lat' => round($lat, 4), 'lon' => round($lon, 4)], 15);
+        if (empty($data['properties']['timeseries'])) {
+            set_transient('yrwp_retry_' . $place, 1, self::RETRY);
+            return $kept;
+        }
+
+        $forecast = ['data' => $data, 'updated_at' => time()];
+        set_transient('yrwp_cache_' . $place, $forecast, max(self::KEEP, $ttl));
+
+        return $forecast;
+    }
+
+    /** The forecast kept for a place, however old. */
+    public static function kept(float $lat, float $lon): ?array
+    {
+        $kept = get_transient('yrwp_cache_' . self::place($lat, $lon));
+
+        return isset($kept['data'], $kept['updated_at']) ? $kept : null;
+    }
+
+    /** @param mixed $timezone */
+    public static function normalize_timezone($timezone): string
+    {
+        $timezone = is_scalar($timezone) ? trim((string) $timezone) : '';
 
         return in_array($timezone, timezone_identifiers_list(), true) ? $timezone : '';
     }
 
-    public static function get_cached_timezone_for_coordinates(float $lat, float $lon): string {
-        if (!$lat && !$lon) {
-            return '';
+    /**
+     * A place's time zone, '' when it is not known. Open-Meteo has no reverse
+     * geocoding; its forecast API with timezone=auto and no variables returns
+     * just the zone.
+     */
+    public static function timezone(float $lat, float $lon): string
+    {
+        $key = 'yrwp_timezone_' . self::place($lat, $lon);
+        $kept = get_transient($key);
+        if (is_string($kept)) {
+            return self::normalize_timezone($kept);
         }
 
-        $key = 'yrwp_timezone_' . md5(sprintf('%.4F:%.4F', $lat, $lon));
-        $cached = get_transient($key);
-        if (is_string($cached)) {
-            return self::normalize_timezone($cached);
-        }
-
-        $timezone = self::fetch_timezone_for_coordinates($lat, $lon);
-        if ($timezone !== '') {
-            set_transient($key, $timezone, WEEK_IN_SECONDS * 4);
-        }
+        $data = self::ask(self::ZONE, ['latitude' => round($lat, 4), 'longitude' => round($lon, 4), 'timezone' => 'auto'], 10);
+        $timezone = self::normalize_timezone($data['timezone'] ?? '');
+        set_transient($key, $timezone, $timezone !== '' ? 4 * WEEK_IN_SECONDS : HOUR_IN_SECONDS);
 
         return $timezone;
-    }
-
-    private static function fetch_timezone_for_coordinates(float $lat, float $lon): string {
-        // Open-Meteo has no reverse geocoding (that URL answered 404); its
-        // forecast API with timezone=auto and no variables returns just the zone.
-        $url = add_query_arg([
-            'latitude' => round($lat, 4),
-            'longitude' => round($lon, 4),
-            'timezone' => 'auto',
-        ], 'https://api.open-meteo.com/v1/forecast');
-
-        $resp = wp_remote_get($url, [
-            'timeout' => 10,
-            'headers' => [
-                'User-Agent' => self::user_agent(),
-            ],
-        ]);
-
-        if (is_wp_error($resp)) {
-            return '';
-        }
-
-        $code = wp_remote_retrieve_response_code($resp);
-        $body = wp_remote_retrieve_body($resp);
-        $data = json_decode($body, true);
-        if ($code !== 200 || !is_array($data)) {
-            return '';
-        }
-
-        return self::normalize_timezone($data['timezone'] ?? '');
-    }
-
-    public static function get_cached_for_widget(int $widget_id, float $lat, float $lon, int $ttl) : array {
-        $key = 'yrwp_cache_' . $widget_id . '_' . md5($lat . ':' . $lon);
-        $cached = get_transient($key);
-        if (is_array($cached)) return $cached;
-
-        $res = self::fetch_compact($lat, $lon);
-        if (!$res['ok']) return $res;
-
-        $payload = [
-            'ok' => true,
-            'data' => $res['data'],
-            'updated_at' => time(),
-            'lat' => $lat,
-            'lon' => $lon,
-        ];
-        set_transient($key, $payload, max(60, $ttl));
-        return $payload;
     }
 }

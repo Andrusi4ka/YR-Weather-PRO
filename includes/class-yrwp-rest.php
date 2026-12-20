@@ -4,10 +4,18 @@ namespace YRWP;
 
 if (!defined('ABSPATH')) exit;
 
+/**
+ * The routes: /weather, a widget drawn for a visitor's place (assets/frontend.js),
+ * and /data, its forecast as data. Open to everyone, as the widgets are.
+ */
 class Rest
 {
-    // Period value saved by older versions for what is now the 9-day forecast.
-    private const LEGACY_NINE_DAY_KEY = '14';
+    /**
+     * New places one visitor may ask for in ten minutes, and all of them
+     * together: each costs a request to MET and a kept forecast.
+     */
+    private const PLACES_PER_VISITOR = 20;
+    private const PLACES_PER_SITE = 200;
 
     public static function init()
     {
@@ -16,240 +24,114 @@ class Rest
 
     public static function routes()
     {
-        register_rest_route('yrwp/v1', '/weather', [
-            'methods'  => 'GET',
-            'permission_callback' => '__return_true',
-            'args' => [
-                'id'  => [
-                    'required' => true,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param) && intval($param) > 0;
-                    }
-                ],
-                'lat' => [
-                    'required' => false,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param);
-                    }
-                ],
-                'lon' => [
-                    'required' => false,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param);
-                    }
-                ],
-            ],
-            'callback' => [__CLASS__, 'get_weather'],
-        ]);
-
-        register_rest_route('yrwp/v1', '/data', [
-            'methods'  => 'GET',
-            'permission_callback' => '__return_true',
-            'args' => [
-                'id'  => [
-                    'required' => true,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param) && intval($param) > 0;
-                    }
-                ],
-                'period' => [
-                    'required' => false,
-                    'validate_callback' => function ($param) {
-                        return in_array((string) $param, ['current', 'today', '7', '9'], true);
-                    }
-                ],
-                'lat' => [
-                    'required' => false,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param);
-                    }
-                ],
-                'lon' => [
-                    'required' => false,
-                    'validate_callback' => function ($param) {
-                        return is_numeric($param);
-                    }
-                ],
-            ],
-            'callback' => [__CLASS__, 'get_weather_data'],
-        ]);
+        $number = ['validate_callback' => static function ($value): bool {
+            return is_numeric($value);
+        }];
+        $args = [
+            'id' => ['required' => true] + $number,
+            'lat' => $number,
+            'lon' => $number,
+            'period' => ['enum' => Settings::PERIODS, 'validate_callback' => 'rest_validate_request_arg', 'type' => 'string'],
+        ];
+        foreach (['/weather' => 'get_weather', '/data' => 'get_weather_data'] as $route => $callback) {
+            register_rest_route('yrwp/v1', $route, [
+                'methods' => 'GET',
+                'permission_callback' => '__return_true',
+                'args' => $args,
+                'callback' => [__CLASS__, $callback],
+            ]);
+        }
     }
 
-    public static function get_weather(\WP_REST_Request $req)
+    public static function get_weather(\WP_REST_Request $request)
     {
-        $id = intval($req->get_param('id'));
-        $context = self::resolve_widget_context($id);
-        if ($context instanceof \WP_REST_Response) {
-            return $context;
+        $found = self::find($request);
+        if ($found instanceof \WP_REST_Response) {
+            return $found;
         }
-
-        $meta = $context['meta'];
-        $coordinates = self::resolve_coordinates($meta, $req);
-        if ($coordinates instanceof \WP_REST_Response) {
-            return $coordinates;
-        }
-
-        $ttl = intval($meta['refresh'] ?? 1800);
-        $res = MET::get_cached_for_widget($id, $coordinates['lat'], $coordinates['lon'], $ttl);
-
-        if (empty($res['ok'])) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Weather unavailable'
-            ], 200);
-        }
-
-        $html = Shortcode::render_from_api(
-            $meta,
-            $res['data'],
-            $res['updated_at'] ?? null
-        );
+        [$meta, $forecast] = $found;
 
         return new \WP_REST_Response([
-            'ok'   => true,
-            'html' => $html,
-        ], 200);
-    }
-
-    public static function get_weather_data(\WP_REST_Request $req)
-    {
-        $id = intval($req->get_param('id'));
-        $context = self::resolve_widget_context($id);
-
-        if ($context instanceof \WP_REST_Response) {
-            return $context;
-        }
-
-        $meta = $context['meta'];
-        $period = (string) ($req->get_param('period') ?: ($meta['period'] ?? 'current'));
-        if ($period === self::LEGACY_NINE_DAY_KEY) {
-            $period = '9';
-        }
-        if (!in_array($period, ['current', 'today', '7', '9'], true)) {
-            $period = 'current';
-        }
-
-        $coordinates = self::resolve_coordinates($meta, $req);
-        if ($coordinates instanceof \WP_REST_Response) {
-            return $coordinates;
-        }
-
-        $ttl = intval($meta['refresh'] ?? 1800);
-        $res = MET::get_cached_for_widget($id, $coordinates['lat'], $coordinates['lon'], $ttl);
-
-        if (empty($res['ok'])) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Weather unavailable'
-            ], 200);
-        }
-
-        $payload = Shortcode::get_period_json_payload($period, [
-            'meta' => $meta,
-            'period' => $period,
-            'timeseries' => $res['data']['properties']['timeseries'] ?? [],
-            'days' => self::group_timeseries_by_day($res['data']['properties']['timeseries'] ?? []),
-            'updated_at' => $res['updated_at'] ?? null,
-            'template' => $period . '-json',
+            'ok' => true,
+            'html' => Shortcode::render_from_api($meta, $forecast['data'], $forecast['updated_at']),
         ]);
-
-        return new \WP_REST_Response($payload, 200);
     }
 
-    private static function resolve_widget_context(int $id)
+    public static function get_weather_data(\WP_REST_Request $request)
     {
-        if (!$id) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Invalid parameters'
-            ], 400);
+        $found = self::find($request);
+        if ($found instanceof \WP_REST_Response) {
+            return $found;
         }
+        [$meta, $forecast] = $found;
 
-        $post = get_post($id);
-        if (!$post || $post->post_type !== CPT::POST_TYPE) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Not found'
-            ], 404);
-        }
+        $meta['location_timezone'] = Location::timezone($meta, $forecast['data']);
+        $rows = Forecast::upcoming($forecast['data']['properties']['timeseries'] ?? []);
+        $period = (string) ($request->get_param('period') ?: $meta['period'] ?? 'current');
 
-        $meta = CPT::get_meta($id);
-        if (empty($meta['enabled'])) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Disabled'
-            ], 200);
-        }
+        return new \WP_REST_Response(Forecast::payload($period, $rows, Forecast::by_day($rows, Location::zone($meta) ?: wp_timezone())));
+    }
 
-        return [
-            'post' => $post,
-            'meta' => $meta,
-        ];
+    private static function error(string $text, int $status = 200): \WP_REST_Response
+    {
+        return new \WP_REST_Response(['ok' => false, 'error' => $text], $status);
     }
 
     /**
-     * Coordinates for a widget's forecast. Coordinates sent with the request
-     * count only for a widget that shows the visitor's location, and are
-     * rounded to 2 decimals (about 1 km): every distinct pair costs a request
-     * to MET and a cached forecast, so the endpoint must not take arbitrary ones.
-     * Other widgets always use their own saved location.
+     * @return array|\WP_REST_Response [the widget's settings, its forecast], or why there is none.
      */
-    private static function resolve_coordinates(array $meta, \WP_REST_Request $req)
+    private static function find(\WP_REST_Request $request)
     {
-        $mode = $meta['location_mode'] ?? 'manual_coords';
-
-        if ($mode === 'visitor_geo') {
-            $lat = $req->get_param('lat');
-            $lon = $req->get_param('lon');
-
-            if (!is_numeric($lat) || !is_numeric($lon) || abs((float) $lat) > 90 || abs((float) $lon) > 180) {
-                return new \WP_REST_Response([
-                    'ok'    => false,
-                    'error' => 'Invalid parameters'
-                ], 400);
-            }
-
-            return [
-                'lat' => round((float) $lat, 2),
-                'lon' => round((float) $lon, 2),
-            ];
+        $meta = Shortcode::widget((int) $request->get_param('id'));
+        if (!$meta) {
+            return self::error('Not found', 404);
         }
 
-        if ($mode === 'city') {
-            $lat = floatval($meta['city_lat'] ?? 0);
-            $lon = floatval($meta['city_lon'] ?? 0);
-        } else {
-            $lat = floatval($meta['lat'] ?? 0);
-            $lon = floatval($meta['lon'] ?? 0);
+        $is_visitor = ($meta['location_mode'] ?? '') === 'visitor_geo';
+        $place = $is_visitor ? self::visitor_place($request) : Location::coordinates($meta);
+        if (!$place) {
+            return $is_visitor ? self::error('Invalid parameters', 400) : self::error('Coordinates are not set');
         }
-
-        if (!$lat && !$lon) {
-            return new \WP_REST_Response([
-                'ok'    => false,
-                'error' => 'Coordinates are not set'
-            ], 200);
+        if ($is_visitor && !MET::kept($place[0], $place[1]) && !self::may_ask()) {
+            return self::error('Too many places', 429);
         }
+        $forecast = MET::forecast($place[0], $place[1], (int) ($meta['refresh'] ?? 1800));
 
-        return [
-            'lat' => $lat,
-            'lon' => $lon,
-        ];
+        return $forecast ? [$meta, $forecast] : self::error('Weather unavailable');
     }
 
-    private static function group_timeseries_by_day(array $timeseries): array
+    /**
+     * The place sent with the request, rounded to 2 decimals (about 1 km).
+     * Only for a widget that shows the visitor's: the others have their own.
+     */
+    private static function visitor_place(\WP_REST_Request $request): ?array
     {
-        $days = [];
-
-        foreach ($timeseries as $row) {
-            $time = $row['time'] ?? '';
-            if ($time === '') {
-                continue;
-            }
-
-            $date = substr((string) $time, 0, 10);
-            $days[$date][] = $row;
+        $lat = $request->get_param('lat');
+        $lon = $request->get_param('lon');
+        if (!is_numeric($lat) || !is_numeric($lon) || abs((float) $lat) > 90 || abs((float) $lon) > 180) {
+            return null;
         }
 
-        return $days;
+        return [round((float) $lat, 2), round((float) $lon, 2)];
+    }
+
+    /** Counts a new place. The visitor's address is kept only as a hash, for those ten minutes. */
+    private static function may_ask(): bool
+    {
+        $limits = [
+            'yrwp_limit_' . substr(wp_hash((string) ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 20) => self::PLACES_PER_VISITOR,
+            'yrwp_limit_site' => self::PLACES_PER_SITE,
+        ];
+        foreach ($limits as $key => $limit) {
+            $window = (int) floor(time() / (10 * MINUTE_IN_SECONDS));
+            $count = get_transient($key);
+            $asked = isset($count[$window]) ? (int) $count[$window] : 0;
+            if ($asked >= $limit) {
+                return false;
+            }
+            set_transient($key, [$window => $asked + 1], 10 * MINUTE_IN_SECONDS);
+        }
+
+        return true;
     }
 }

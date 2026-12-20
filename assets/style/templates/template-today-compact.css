@@ -15,8 +15,6 @@
 }
 
 .yrwp-today-compact__weekday,
-.yrwp-today-compact__text,
-.yrwp-today-compact__range-label,
 .yrwp-today-compact__range-value {
     margin: 0;
 }
@@ -71,13 +69,6 @@
     display: flex;
     align-items: baseline;
     gap: 8px;
-}
-
-.yrwp-today-compact__range-label {
-    font-size: 18px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--yrwp-compact-muted);
 }
 
 .yrwp-today-compact__range-value {

@@ -1,24 +1,12 @@
 <?php
-if (!defined('ABSPATH')) exit;
 /**
- * Template: today manual
- *
- * Available variables (from Shortcode::load_template):
- *  - $meta (array)
- *  - $period (string)
- *  - $timeseries (array)
- *  - $days (array)
- *  - $updated_at (?int)
- *  - $template (?string)
+ * Template: today, the widget's own HTML
+ * $meta, $period, $timeseries, $days, $updated_at, $zone
  */
 
-$today_rows = array_values($days)[0] ?? [];
-if (!$today_rows) {
-    echo '<div class="yrwp-body yrwp-error">No data.</div>';
-    return;
-}
+if (!defined('ABSPATH')) exit;
 
-$manual_template = $meta['manual_templates']['today'] ?? \YRWP\CPT::default_manual_template('today');
-$tokens = \YRWP\Shortcode::get_manual_template_tokens('today', $meta, $today_rows, $updated_at);
-$html = \YRWP\Shortcode::render_manual_template($manual_template, $tokens);
-echo $html;
+echo \YRWP\Own_HTML::render(
+    \YRWP\Own_HTML::template('today', $meta),
+    \YRWP\Own_HTML::tokens('today', $meta, reset($days) ?: [], $updated_at)
+);

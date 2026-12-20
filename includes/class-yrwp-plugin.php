@@ -6,6 +6,11 @@ if (!defined('ABSPATH')) exit;
 
 final class Plugin
 {
+    private const CLASSES = [
+        'i18n', 'roles', 'location', 'met', 'forecast', 'token-set', 'own-html', 'svg', 'icons', 'view', 'settings',
+        'shortcode', 'rest', 'cpt', 'tokens', 'editor', 'preview', 'info', 'admin', 'whats-new',
+    ];
+
     private static $instance = null;
 
     public static function instance(): self
@@ -16,19 +21,17 @@ final class Plugin
 
     private function __construct()
     {
-        require_once YRWP_PATH . 'includes/class-yrwp-cpt.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-i18n.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-admin.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-met.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-shortcode.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-rest.php';
-        require_once YRWP_PATH . 'includes/class-yrwp-icons.php';
+        foreach (self::CLASSES as $name) {
+            require_once YRWP_PATH . 'includes/class-yrwp-' . $name . '.php';
+        }
 
+        Roles::init();
         CPT::init();
         Admin::init();
         Icons::init();
+        Preview::init();
         Shortcode::init();
         Rest::init();
+        Whats_New::init();
     }
-
 }

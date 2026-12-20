@@ -1,0 +1,137 @@
+/* The preview beside a widget's settings (class-yrwp-preview.php). */
+/* In view while the settings scroll, below the admin bar. */
+.yrwp-preview {
+  position: sticky;
+  top: 46px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--yrwp-line);
+  border-radius: 4px;
+  background: #f6f7f7;
+}
+
+.yrwp-preview__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.yrwp-preview__title {
+  margin-right: 4px;
+  color: #1d2327;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.yrwp-preview__devices {
+  margin-left: auto;
+  padding: 3px;
+}
+
+.yrwp-preview__devices button {
+  display: flex;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #50575e;
+  cursor: pointer;
+}
+
+.yrwp-preview__devices button .dashicons {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: inherit;
+  font-size: 18px;
+}
+
+.yrwp-preview__devices button:hover {
+  color: #1d2327;
+}
+
+.yrwp-preview__devices button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  color: var(--yrwp-accent);
+}
+
+.yrwp-preview__devices button:focus-visible {
+  outline: 2px solid var(--yrwp-accent);
+}
+
+.yrwp-preview__bar .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 8px;
+  line-height: 1;
+}
+
+.yrwp-preview__bar .button svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.yrwp-preview__bar .button .dashicons {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.yrwp-preview__bar .button[aria-pressed="true"] {
+  border-color: var(--yrwp-accent);
+  background: var(--yrwp-accent);
+  color: #fff;
+}
+
+.yrwp-preview__note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f0f0f1;
+  color: #50575e;
+  font-size: 12px;
+}
+
+.yrwp-preview__note[data-note="failed"] {
+  background: #fcf0f1;
+  color: #8a2424;
+}
+
+.yrwp-preview__stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.yrwp-preview__frame {
+  position: absolute;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+  transition: opacity 0.15s ease;
+}
+
+.yrwp-preview.is-dark .yrwp-preview__frame {
+  background: #121212;
+}
+
+.yrwp-preview.is-loading .yrwp-preview__frame {
+  opacity: 0.45;
+}
+
+/* The drawing lies over the page, its camera too; clicks go through. */
+.yrwp-preview__device {
+  position: absolute;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+  transform-origin: 0 0;
+}

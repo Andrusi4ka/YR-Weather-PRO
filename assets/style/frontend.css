@@ -14,39 +14,6 @@
   gap: 10px;
 }
 
-.yrwp-7-days {
-  grid-template-columns: repeat(7, 1fr);
-}
-
-.yrwp-9-days {
-  grid-template-columns: repeat(7, 1fr);
-}
-
-.yrwp-day {
-  padding: 8px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  text-align: center;
-}
-
-.yrwp-hourly {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 10px;
-}
-
-.yrwp-hour {
-  text-align: center;
-  padding: 6px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-}
-
-.yrwp-hour-time {
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-
 .yrwp-json-output {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 14px;
@@ -65,4 +32,25 @@
 
 .yrwp-credit a {
   color: inherit;
+}
+
+/* Weather icons in the starting HTML templates: the SVG has no size of its own
+   and filled the whole width. :where() lets any rule of the site win. */
+:where(.yrwp-manual-hero > svg) {
+  width: 150px;
+  max-width: 100%;
+  height: auto;
+}
+
+:where(.yrwp-manual-hour-block svg, .yrwp-manual-day-block svg) {
+  width: 64px;
+  max-width: 100%;
+  height: auto;
+}
+
+/* The details' icons beside their values. */
+:where(.yrwp-manual-details img, .yrwp-manual-hour-block img, .yrwp-manual-day-block img) {
+  width: 24px;
+  height: auto;
+  vertical-align: middle;
 }

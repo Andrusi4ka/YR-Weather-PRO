@@ -13,21 +13,40 @@ class Icons
 
     public static function init()
     {
-        add_action('admin_menu', [__CLASS__, 'menu']);
         add_action('admin_post_yrwp_icons_upload', [__CLASS__, 'handle_upload']);
         add_action('admin_post_yrwp_icons_delete', [__CLASS__, 'handle_delete']);
     }
 
-    public static function menu()
+    /**
+     * The weather icon for MET's code, to print in the page: one's own, else
+     * the built-in one, else a cloud. '' without a code.
+     */
+    public static function weather_svg(string $symbol_code): string
     {
-        add_submenu_page(
-            'yrwp_main',
-            'Icons',
-            'Icons',
-            'manage_options',
-            'yrwp_icons',
-            [__CLASS__, 'render_page']
-        );
+        static $icons = [];
+        $name = sanitize_file_name($symbol_code);
+        if ($name === '') {
+            return '';
+        }
+        if (!isset($icons[$name])) {
+            $own = self::custom_dir_abs('weather') . $name . '.svg';
+            $built_in = self::builtin_dir_abs('weather') . $name . '.svg';
+            // Cleaned here too: it may have been uploaded to an older version, or by FTP.
+            $icons[$name] = file_exists($own) ? Svg::clean((string) file_get_contents($own)) : '';
+            if ($icons[$name] === '') {
+                $icons[$name] = (string) file_get_contents(file_exists($built_in) ? $built_in : self::builtin_dir_abs('weather') . 'cloudy.svg');
+            }
+        }
+
+        return $icons[$name];
+    }
+
+    /** The icon of one of MET's fields, '' when it has none. */
+    public static function detail_img(string $field, string $class = ''): string
+    {
+        $url = self::get_detail_icon_url(Forecast::FIELDS[$field] ?? '');
+
+        return $url === '' ? '' : '<img' . ($class !== '' ? ' class="' . esc_attr($class) . '"' : '') . ' src="' . esc_url($url) . '" alt="' . esc_attr(I18N::field_label($field)) . '">';
     }
 
     public static function get_detail_icon_url(string $filename): string
@@ -92,213 +111,131 @@ class Icons
         return $files;
     }
 
-    private static function sanitize_svg(string $svg): string
-    {
-        $svg = preg_replace('#<\s*script[^>]*>.*?<\s*/\s*script\s*>#is', '', $svg);
-        $svg = preg_replace('#<\s*foreignObject[^>]*>.*?<\s*/\s*foreignObject\s*>#is', '', $svg);
-        $svg = preg_replace('/\son[a-z]+\s*=\s*(["\']).*?\1/iu', '', $svg);
-        $svg = preg_replace('/\s(xlink:href|href)\s*=\s*(["\'])\s*javascript:.*?\2/iu', '', $svg);
-
-        if (stripos($svg, '<svg') === false) return '';
-        return $svg;
-    }
-
-    private static function safe_name(string $name): string
-    {
-        $name = sanitize_file_name($name);
-        if (strtolower(substr($name, -4)) !== '.svg') {
-            $name .= '.svg';
-        }
-        return $name;
-    }
-
-    private static function current_tab(): string
-    {
-        $tab = sanitize_key($_GET['tab'] ?? 'weather');
-        return in_array($tab, ['weather', 'details'], true) ? $tab : 'weather';
-    }
-
-    private static function labels(string $type): array
-    {
-        if ($type === 'details') {
-            return [
-                'subtitle' => 'Detail icons (Built-in + Custom override)',
-            ];
-        }
-
-        return [
-            'subtitle' => 'Weather icons (Built-in + Custom override)',
-        ];
-    }
-
+    /** Icon's file => its token in one's own HTML. */
     private static function detail_icon_tokens(): array
     {
-        return [
-            'temperature.svg' => '{{ icon-temperature }}',
-            'wind_speed.svg' => '{{ icon-wind-speed }}',
-            'wind_direction.svg' => '{{ icon-wind-direction }}',
-            'humidity.svg' => '{{ icon-humidity }}',
-            'pressure.svg' => '{{ icon-pressure }}',
-            'precipitation_amount.svg' => '{{ icon-cloud-area-fraction }}',
-            'precipitation.svg' => '{{ icon-precipitation }}',
-        ];
+        return array_map(static function (string $token): string {
+            return '{{ ' . $token . ' }}';
+        }, Own_HTML::icon_tokens());
     }
 
-    public static function render_page()
+    /** What redirect() may say. */
+    private const NOTICES = [
+        'saved' => 'success',
+        'reset' => 'success',
+        'no_file' => 'error',
+        'not_writable' => 'error',
+        'not_svg' => 'error',
+        'not_found' => 'error',
+    ];
+
+    public static function render_notice(): void
     {
-        if (!current_user_can('manage_options')) return;
-
-        $tab = self::current_tab();
-        $type = $tab === 'details' ? 'details' : 'weather';
-        $labels = self::labels($type);
-
-        echo '<div class="wrap"><h1>Icons</h1>';
-
-        if (!empty($_GET['msg'])) {
-            echo '<div class="notice notice-success"><p>' . esc_html($_GET['msg']) . '</p></div>';
+        $notice = sanitize_key($_GET['yrwp_notice'] ?? '');
+        if (isset(self::NOTICES[$notice])) {
+            echo '<div class="notice is-dismissible notice-' . esc_attr(self::NOTICES[$notice]) . '"><p>' . esc_html(I18N::t('icon_' . $notice)) . '</p></div>';
         }
-        if (!empty($_GET['err'])) {
-            echo '<div class="notice notice-error"><p>' . esc_html($_GET['err']) . '</p></div>';
+    }
+
+    /**
+     * Every icon as a card: the one shown now, and buttons to put one's own
+     * in its place or to go back to the built-in one.
+     *
+     * @param string $type "weather" or "details".
+     */
+    public static function render(string $type): void
+    {
+        $type = self::normalize_type($type);
+        $tokens = $type === 'details' ? self::detail_icon_tokens() : [];
+
+        echo '<p class="yrwp-icons-intro">' . wp_kses_post(I18N::t($type . '_icons_help')) . '</p><div class="yrwp-icons">';
+        foreach (self::list_builtin_svgs($type) as $file) {
+            $name = basename($file);
+            $is_own = file_exists(self::custom_dir_abs($type) . $name);
+            self::render_icon($type, $name, $is_own, $tokens[$name] ?? '');
         }
-
-        echo '<nav class="nav-tab-wrapper" style="margin-bottom:16px;">';
-        self::render_tab('weather', 'Weather icons', $tab);
-        self::render_tab('details', 'Detail icons', $tab);
-        echo '</nav>';
-
-        echo '<h2>' . esc_html($labels['subtitle']) . '</h2>';
-
-        $builtin = self::list_builtin_svgs($type);
-        if (!$builtin) {
-            echo '<p>No built-in icons found.</p></div>';
-            return;
-        }
-
-        self::ensure_dir($type);
-
-        $custom_dir = self::custom_dir_abs($type);
-        $custom_url = self::custom_dir_url($type);
-        $detail_tokens = self::detail_icon_tokens();
-
-        echo '<table class="widefat striped" style="max-width:1280px;">';
-        echo '<thead><tr>';
-        echo '<th style="width:180px;">Built-in</th>';
-        echo '<th style="width:220px;">Name</th>';
-        echo '<th style="width:280px;">Placeholder</th>';
-        echo '<th style="width:180px;">Custom</th>';
-        echo '<th style="width:320px;">Action</th>';
-        echo '</tr></thead><tbody>';
-
-        foreach ($builtin as $abs) {
-            $name = basename($abs);
-            $builtin_svg = file_get_contents($abs);
-            $custom_file = $custom_dir . $name;
-            $custom_exists = file_exists($custom_file);
-
-            echo '<tr>';
-
-            echo '<td style="vertical-align:middle;">
-                <div style="width:52px;height:52px;border:1px solid #ddd;background:#fff;padding:6px;border-radius:6px;display:flex;align-items:center;justify-content:center;">'
-                . $builtin_svg .
-                '</div>
-            </td>';
-
-            echo '<td style="vertical-align:middle;"><code>' . esc_html($name) . '</code></td>';
-
-            // A weather icon goes into manual templates through one token; the
-            // forecast picks which icon it shows.
-            $token_text = $type === 'details' ? ($detail_tokens[$name] ?? '—') : '{{ weather_icon }}';
-            echo '<td style="vertical-align:middle;"><code>' . esc_html($token_text) . '</code></td>';
-
-            echo '<td style="vertical-align:middle;">';
-            if ($custom_exists) {
-                echo '<img src="' . esc_url($custom_url . rawurlencode($name)) . '" style="width:52px;height:52px;border:1px solid #ddd;background:#fff;padding:6px;border-radius:6px;">';
-            } else {
-                echo '<span style="color:#999;">—</span>';
-            }
-            echo '</td>';
-
-            echo '<td style="vertical-align:middle;">';
-
-            echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline-block;margin-right:12px;">';
-            wp_nonce_field('yrwp_icons_upload', 'yrwp_icons_nonce');
-            echo '<input type="hidden" name="action" value="yrwp_icons_upload">';
-            echo '<input type="hidden" name="icon_type" value="' . esc_attr($type) . '">';
-            echo '<input type="hidden" name="force_name" value="' . esc_attr($name) . '">';
-            echo '<input type="file" name="svg" class="yrwp-file-input" accept=".svg,image/svg+xml" required style="margin-bottom:6px;"><br>';
-            $button_label = $custom_exists ? 'Replace' : 'Add';
-            echo '<button type="submit" class="button button-primary yrwp-add-btn" style="display:none;">' . esc_html($button_label) . '</button>';
-            echo '</form>';
-
-            if ($custom_exists) {
-                $del_url = wp_nonce_url(
-                    admin_url('admin-post.php?action=yrwp_icons_delete&icon_type=' . rawurlencode($type) . '&file=' . rawurlencode($name)),
-                    'yrwp_icons_delete',
-                    'yrwp_icons_nonce'
-                );
-
-                echo '<a class="button button-link-delete" href="' . esc_url($del_url) . '" onclick="return confirm(\'Delete custom icon?\');">Delete</a>';
-            }
-
-            echo '</td>';
-            echo '</tr>';
-        }
-
-        echo '</tbody></table>';
-        echo '<script>
-            document.addEventListener("DOMContentLoaded", function() {
-                document.querySelectorAll(".yrwp-file-input").forEach(function(input) {
-                    input.addEventListener("change", function() {
-                        const form = input.closest("form");
-                        const btn = form.querySelector(".yrwp-add-btn");
-                        btn.style.display = input.files.length > 0 ? "inline-block" : "none";
-                    });
-                });
-            });
-        </script>';
         echo '</div>';
+    }
+
+    private static function render_icon(string $type, string $name, bool $is_own, string $token): void
+    {
+        $base = YRWP_URL . ($type === 'details' ? self::DETAIL_BUILTIN_DIR : self::WEATHER_BUILTIN_DIR) . '/';
+        $src = ($is_own ? self::custom_dir_url($type) : $base) . rawurlencode($name);
+        // A replaced file keeps its name: the browser must not show the old one.
+        $src .= $is_own ? '?' . filemtime(self::custom_dir_abs($type) . $name) : '';
+        $code = basename($name, '.svg');
+
+        echo '<div class="yrwp-icon' . ($is_own ? ' is-own' : '') . '">';
+        echo '<img src="' . esc_url($src) . '" alt="" loading="lazy">';
+        echo '<strong>' . esc_html($type === 'weather' ? self::weather_name($code) : ucfirst(str_replace('_', ' ', $code))) . '</strong>';
+        echo '<code>' . esc_html($token !== '' ? $token : $name) . '</code>';
+
+        echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('yrwp_icons_upload', 'yrwp_icons_nonce');
+        echo '<input type="hidden" name="action" value="yrwp_icons_upload">';
+        echo '<input type="hidden" name="icon_type" value="' . esc_attr($type) . '">';
+        echo '<input type="hidden" name="force_name" value="' . esc_attr($name) . '">';
+        echo '<label class="button button-small">' . esc_html(I18N::t('icon_replace')) . '<input type="file" name="svg" class="yrwp-icon-file screen-reader-text" accept=".svg,image/svg+xml"></label>';
+        if ($is_own) {
+            $url = add_query_arg(['action' => 'yrwp_icons_delete', 'icon_type' => $type, 'file' => rawurlencode($name)], admin_url('admin-post.php'));
+            echo ' <a class="yrwp-icon-reset" href="' . esc_url(wp_nonce_url($url, 'yrwp_icons_delete', 'yrwp_icons_nonce')) . '">' . esc_html(I18N::t('icon_reset_link')) . '</a>';
+        }
+        echo '</form></div>';
+    }
+
+    /**
+     * @param string $code MET's symbol code, perhaps with _day, _night or _polartwilight.
+     */
+    private static function weather_name(string $code): string
+    {
+        $time = preg_match('/_(day|night|polartwilight)$/', $code, $match) ? $match[1] : '';
+
+        $plain = $time !== '' ? str_replace('_' . $time, '_day', $code) : $code;
+
+        return I18N::symbol_description($plain) . ($time !== '' ? ' (' . I18N::t('time_' . $time) . ')' : '');
     }
 
     public static function handle_upload()
     {
-        if (!current_user_can('manage_options')) wp_die('Forbidden');
-        if (!wp_verify_nonce($_POST['yrwp_icons_nonce'] ?? '', 'yrwp_icons_upload')) wp_die('Bad nonce');
+        if (!current_user_can('manage_options')) wp_die('Forbidden', '', ['response' => 403]);
+        check_admin_referer('yrwp_icons_upload', 'yrwp_icons_nonce');
 
-        $type = self::normalize_type($_POST['icon_type'] ?? 'weather');
+        $type = self::normalize_type(sanitize_key($_POST['icon_type'] ?? ''));
 
-        if (empty($_FILES['svg']['tmp_name'])) self::redirect_err('No file uploaded', $type);
-        if (!self::ensure_dir($type)) self::redirect_err('Upload folder not writable', $type);
+        if (empty($_FILES['svg']['tmp_name'])) self::redirect('no_file', $type);
+        if (!self::ensure_dir($type)) self::redirect('not_writable', $type);
 
-        $forced = sanitize_file_name($_POST['force_name'] ?? '');
-        $safe_name = self::safe_name($forced ?: ($_FILES['svg']['name'] ?? ''));
+        // Only in place of a built-in icon.
+        $name = sanitize_file_name(wp_unslash($_POST['force_name'] ?? ''));
+        if (!in_array($name, array_map('basename', self::list_builtin_svgs($type)), true)) self::redirect('not_found', $type);
 
         $raw = file_get_contents($_FILES['svg']['tmp_name']);
-        if ($raw === false) self::redirect_err('Cannot read upload', $type);
+        if ($raw === false) self::redirect('no_file', $type);
 
-        $clean = self::sanitize_svg($raw);
-        if ($clean === '') self::redirect_err('Invalid SVG', $type);
+        $clean = Svg::clean($raw);
+        if ($clean === '') self::redirect('not_svg', $type);
 
-        $dest = self::custom_dir_abs($type) . $safe_name;
+        $dest = self::custom_dir_abs($type) . $name;
         if (!file_put_contents($dest, $clean)) {
-            self::redirect_err('Failed to save file', $type);
+            self::redirect('not_writable', $type);
         }
 
-        self::redirect_ok('Uploaded: ' . $safe_name, $type);
+        self::redirect('saved', $type);
     }
 
     public static function handle_delete()
     {
-        if (!current_user_can('manage_options')) wp_die('Forbidden');
-        if (!wp_verify_nonce($_GET['yrwp_icons_nonce'] ?? '', 'yrwp_icons_delete')) wp_die('Bad nonce');
+        if (!current_user_can('manage_options')) wp_die('Forbidden', '', ['response' => 403]);
+        check_admin_referer('yrwp_icons_delete', 'yrwp_icons_nonce');
 
-        $type = self::normalize_type($_GET['icon_type'] ?? 'weather');
-        $file = sanitize_file_name($_GET['file'] ?? '');
+        $type = self::normalize_type(sanitize_key($_GET['icon_type'] ?? ''));
+        $file = sanitize_file_name(wp_unslash($_GET['file'] ?? ''));
         $path = self::custom_dir_abs($type) . $file;
 
-        if (!$file || !file_exists($path)) self::redirect_err('File not found', $type);
+        if (!$file || !file_exists($path)) self::redirect('not_found', $type);
 
         unlink($path);
-        self::redirect_ok('Deleted: ' . $file, $type);
+        self::redirect('reset', $type);
     }
 
     private static function normalize_type(string $type): string
@@ -306,22 +243,9 @@ class Icons
         return $type === 'details' ? 'details' : 'weather';
     }
 
-    private static function render_tab(string $key, string $label, string $active): void
+    private static function redirect(string $notice, string $type): void
     {
-        $url = admin_url('admin.php?page=yrwp_icons&tab=' . $key);
-        $cls = 'nav-tab' . ($key === $active ? ' nav-tab-active' : '');
-        echo '<a class="' . esc_attr($cls) . '" href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
-    }
-
-    private static function redirect_ok(string $msg, string $type): void
-    {
-        wp_safe_redirect(admin_url('admin.php?page=yrwp_icons&tab=' . rawurlencode($type) . '&msg=' . rawurlencode($msg)));
-        exit;
-    }
-
-    private static function redirect_err(string $err, string $type): void
-    {
-        wp_safe_redirect(admin_url('admin.php?page=yrwp_icons&tab=' . rawurlencode($type) . '&err=' . rawurlencode($err)));
+        wp_safe_redirect(Admin::url($type, ['yrwp_notice' => $notice]));
         exit;
     }
 }

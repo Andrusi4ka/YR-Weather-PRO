@@ -6,3 +6,11 @@ Thumbs.db
 
 # Build output
 *.zip
+
+# The tests' packages (composer install)
+/tests/vendor/
+/composer.lock
+.phpunit.result.cache
+
+# Screenshots to prepare: the published ones are in docs
+/*.png

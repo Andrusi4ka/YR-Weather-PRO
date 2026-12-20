@@ -1,24 +1,12 @@
 <?php
-if (!defined('ABSPATH')) exit;
 /**
- * Template: 9 days manual
- *
- * Available variables (from Shortcode::load_template):
- *  - $meta (array)
- *  - $period (string)
- *  - $timeseries (array)
- *  - $days (array)
- *  - $updated_at (?int)
- *  - $template (?string)
+ * Template: 9 days, the widget's own HTML
+ * $meta, $period, $timeseries, $days, $updated_at, $zone
  */
 
-$forecast_days = array_slice($days, 0, 9, true);
-if (!$forecast_days) {
-    echo '<div class="yrwp-body yrwp-error">No data.</div>';
-    return;
-}
+if (!defined('ABSPATH')) exit;
 
-$manual_template = $meta['manual_templates']['9'] ?? \YRWP\CPT::default_manual_template('9');
-$tokens = \YRWP\Shortcode::get_manual_template_tokens('9', $meta, $forecast_days, $updated_at);
-$html = \YRWP\Shortcode::render_manual_template($manual_template, $tokens);
-echo $html;
+echo \YRWP\Own_HTML::render(
+    \YRWP\Own_HTML::template('9', $meta),
+    \YRWP\Own_HTML::tokens('9', $meta, array_slice($days, 0, 9, true), $updated_at)
+);

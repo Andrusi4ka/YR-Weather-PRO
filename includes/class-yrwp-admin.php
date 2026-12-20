@@ -5,9 +5,11 @@ if (!defined('ABSPATH')) exit;
 
 class Admin {
     const OPT_KEY = 'yrwp_options';
+    const PAGE = 'yrwp_main';
 
     public static function init() {
         add_action('admin_menu', [__CLASS__, 'menu']);
+        add_action('admin_menu', [__CLASS__, 'widgets_first'], 100);
         add_action('admin_init', [__CLASS__, 'register_settings']);
         add_action('admin_enqueue_scripts', [__CLASS__, 'assets']);
         add_action('wp_ajax_yrwp_city_search', [__CLASS__, 'ajax_city_search']);
@@ -18,43 +20,37 @@ class Admin {
      * "Settings" link next to Deactivate in the Plugins list.
      */
     public static function action_links($links) {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(Roles::ALL)) {
             return $links;
         }
 
-        array_unshift($links, '<a href="' . esc_url(admin_url('admin.php?page=yrwp_main')) . '">' . esc_html(I18N::t('settings')) . '</a>');
+        array_unshift($links, '<a href="' . esc_url(self::url()) . '">' . esc_html(I18N::t('settings')) . '</a>');
 
         return $links;
     }
 
     public static function menu() {
-        add_menu_page(
-            I18N::t('yr_weather'),
-            I18N::t('yr_weather'),
-            'manage_options',
-            'yrwp_main',
-            [__CLASS__, 'render'],
-            'dashicons-cloud',
-            56
-        );
+        $widgets = 'post_type=' . CPT::POST_TYPE;
 
-        add_submenu_page(
-            'yrwp_main',
-            I18N::t('settings'),
-            I18N::t('settings'),
-            'manage_options',
-            'yrwp_main',
-            [__CLASS__, 'render']
-        );
+        add_menu_page(I18N::t('yr_weather'), I18N::t('yr_weather'), Roles::EDIT, self::PAGE, [__CLASS__, 'render'], 'dashicons-cloud', 56);
+        // WordPress lets a role that may not write posts open this screen only when the menu has it.
+        add_submenu_page(self::PAGE, I18N::t('add_weather_widget'), I18N::t('add_weather_widget'), Roles::CREATE, 'post-new.php?' . $widgets);
+        add_submenu_page(self::PAGE, I18N::t('settings'), I18N::t('settings'), Roles::ALL, self::PAGE, [__CLASS__, 'render']);
+    }
 
-        add_submenu_page(
-            'yrwp_main',
-            I18N::t('yr_weather_info'),
-            I18N::t('info'),
-            'manage_options',
-            'yrwp_info',
-            [__CLASS__, 'render_info']
-        );
+    /**
+     * The widgets come first in the menu, and so a click on "YR Weather" opens them.
+     */
+    public static function widgets_first() {
+        global $submenu;
+
+        $widgets = 'edit.php?post_type=' . CPT::POST_TYPE;
+        $items = $submenu[self::PAGE] ?? [];
+        $order = [$widgets => 0, 'post-new.php?post_type=' . CPT::POST_TYPE => 1];
+        usort($items, static function ($a, $b) use ($order) {
+            return ($order[$a[2]] ?? 2) - ($order[$b[2]] ?? 2);
+        });
+        $submenu[self::PAGE] = $items; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
     }
 
     public static function register_settings() {
@@ -63,15 +59,32 @@ class Admin {
             'sanitize_callback' => [__CLASS__, 'sanitize_options']
         ]);
 
-        add_settings_section('yrwp_sec_general', I18N::t('settings'), '__return_false', 'yrwp_general');
+        add_settings_section('yrwp_sec_general', '', '__return_false', 'yrwp_general');
+        add_settings_field('language', I18N::t('language'), [__CLASS__, 'field_language'], 'yrwp_general', 'yrwp_sec_general', ['label_for' => 'yrwp_language']);
         add_settings_field('user_agent_email', I18N::t('contact_email'), [__CLASS__, 'field_email'], 'yrwp_general', 'yrwp_sec_general');
     }
 
     public static function sanitize_options($opts) {
         $opts = is_array($opts) ? $opts : [];
         $out = [];
+
+        // The language belongs to the user, not to the site's options.
+        if (isset($opts['language']) && get_current_user_id()) {
+            $language = (string) $opts['language'];
+            update_user_meta(get_current_user_id(), I18N::KEY, isset(I18N::NAMES[$language]) ? $language : '');
+        }
+
         $out['user_agent_email'] = sanitize_email($opts['user_agent_email'] ?? '');
         return $out;
+    }
+
+    public static function field_language() {
+        $chosen = I18N::chosen();
+        echo '<select id="yrwp_language" name="' . esc_attr(self::OPT_KEY) . '[language]">';
+        foreach (['' => I18N::t('language_auto')] + I18N::NAMES as $language => $name) {
+            echo '<option value="' . esc_attr($language) . '" ' . selected($chosen, $language, false) . '>' . esc_html($name) . '</option>';
+        }
+        echo '</select><p class="description">' . esc_html(I18N::t('language_help')) . '</p>';
     }
 
     public static function field_email() {
@@ -85,123 +98,119 @@ class Admin {
         }
     }
 
-    public static function render() {
-        if (!current_user_can('manage_options')) return;
-
-        echo '<div class="wrap"><h1>' . esc_html(I18N::t('settings')) . '</h1>';
-        echo '<form method="post" action="options.php">';
-        settings_fields('yrwp_general');
-        do_settings_sections('yrwp_general');
-        submit_button(I18N::t('save'));
-        echo '</form>';
-
-        echo '</div>';
-    }
-
-    public static function render_info() {
-        if (!current_user_can('manage_options')) return;
-
-        echo '<div class="wrap"><h1>' . esc_html(I18N::t('info')) . '</h1>';
-        self::render_info_content();
-        echo '</div>';
-    }
-
-    private static function render_info_content() {
-        $forecast_api = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
-        $geocoding_api = 'https://geocoding-api.open-meteo.com/v1/search';
-        $icons_path = YRWP_URL . 'assets/icons/';
-        $content = I18N::info_content();
-        $replacements = [
-            '{forecast_api}' => esc_html($forecast_api),
-            '{geocoding_api}' => esc_html($geocoding_api),
-            '{icons_path}' => esc_html($icons_path),
+    /**
+     * @return array tab => label.
+     */
+    private static function tabs(): array {
+        return [
+            'general' => I18N::t('tab_general'),
+            'weather' => I18N::t('weather_icons'),
+            'details' => I18N::t('detail_icons'),
+            'roles' => I18N::t('roles'),
+            'info' => I18N::t('info'),
         ];
+    }
 
-        echo '<div class="yrwp-info-page">';
-        echo '<article class="yrwp-info-article">';
-        echo '<header class="yrwp-info-header">';
-        echo '<h2>' . esc_html($content['header_title']) . '</h2>';
-        echo '<p>' . esc_html($content['header_intro']) . '</p>';
-        echo '</header>';
+    /**
+     * @param string $tab  One of tabs().
+     * @param array  $args More of the address.
+     */
+    public static function url(string $tab = 'general', array $args = []): string {
+        return add_query_arg(['page' => self::PAGE, 'tab' => $tab] + $args, admin_url('admin.php'));
+    }
 
-        foreach (($content['sections'] ?? []) as $section) {
-            echo '<section class="yrwp-info-section">';
-            echo '<h3>' . esc_html((string) ($section['title'] ?? '')) . '</h3>';
-            echo '<ul>';
+    public static function render() {
+        if (!current_user_can(Roles::ALL)) wp_die(esc_html(I18N::t('settings_forbidden')), '', ['response' => 403]);
 
-            foreach (($section['items'] ?? []) as $item) {
-                $item_html = strtr((string) $item, $replacements);
-                echo '<li>' . wp_kses_post($item_html) . '</li>';
-            }
+        $tab = sanitize_key($_GET['tab'] ?? 'general');
+        $tab = isset(self::tabs()[$tab]) ? $tab : 'general';
 
-            echo '</ul>';
+        echo '<div class="wrap yrwp-settings"><h1>' . esc_html(I18N::t('yr_weather')) . '</h1>';
+        settings_errors();
+        Icons::render_notice();
+        echo '<nav class="nav-tab-wrapper">';
+        foreach (self::tabs() as $key => $label) {
+            echo '<a class="nav-tab' . ($key === $tab ? ' nav-tab-active" aria-current="page' : '') . '" href="' . esc_url(self::url($key)) . '">' . esc_html($label) . '</a>';
+        }
+        echo '</nav>';
 
-            if (!empty($section['description'])) {
-                $description_html = strtr((string) $section['description'], $replacements);
-                echo '<p class="description">' . wp_kses_post($description_html) . '</p>';
-            }
-
-            echo '</section>';
+        if ($tab === 'info') {
+            Info::render();
+        } elseif ($tab === 'roles') {
+            Roles::render();
+        } elseif ($tab === 'general') {
+            echo '<form method="post" action="options.php" class="yrwp-settings__fields">';
+            settings_fields('yrwp_general');
+            do_settings_sections('yrwp_general');
+            submit_button(I18N::t('save'));
+            echo '</form>';
+        } else {
+            Icons::render($tab);
         }
 
-        $footer_text = I18N::t('version_footer', [
-            'label' => I18N::t('version_label'),
-            'version' => YRWP_VERSION,
-            'year' => gmdate('Y'),
-        ]);
-
-        echo '<footer class="yrwp-info-footer">';
-        echo '<div class="yrwp-info-footer__meta">' . esc_html($footer_text) . '</div>';
-        echo '<a class="yrwp-info-footer__brand" href="https://relevant.no/" target="_blank" rel="noopener noreferrer">';
-        echo '<img src="' . esc_url(YRWP_URL . 'assets/images/Relevant-logo.png') . '" alt="Relevant logo">';
-        echo '</a>';
-        echo '</footer>';
-
-        echo '</article>';
         echo '</div>';
     }
 
-    public static function assets($hook) {
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $page = sanitize_key($_GET['page'] ?? '');
-        $is_our = $screen && (
-            $screen->id === 'toplevel_page_yrwp_main' ||
-            $screen->post_type === CPT::POST_TYPE ||
-            $page === 'yrwp_info'
-        );
+    /** The list of widgets, a widget, the settings. */
+    public static function is_own_screen($screen): bool {
+        return $screen->id === 'toplevel_page_' . self::PAGE || $screen->post_type === CPT::POST_TYPE;
+    }
 
-        if (!$is_our) return;
+    private static function script(string $name, array $needs) {
+        wp_enqueue_script('yrwp-' . $name, YRWP_URL . 'assets/' . $name . '.js', $needs, yrwp_asset_version('assets/' . $name . '.js'), true);
+    }
 
-        wp_enqueue_style('yrwp-admin', YRWP_URL . 'assets/style/admin.css', [], YRWP_VERSION);
-        wp_enqueue_script('yrwp-admin', YRWP_URL . 'assets/admin.js', ['jquery'], YRWP_VERSION, true);
+    private static function style(string $name, array $needs = []) {
+        wp_enqueue_style('yrwp-' . $name, YRWP_URL . 'assets/style/' . $name . '.css', $needs, yrwp_asset_version('assets/style/' . $name . '.css'));
+    }
 
-        $settings = wp_enqueue_code_editor(['type' => 'text/css']);
-        $template_settings = wp_enqueue_code_editor(['type' => 'text/html']);
+    public static function assets() {
+        $screen = get_current_screen();
+        if (!$screen || !self::is_own_screen($screen)) return;
+
+        self::style('admin');
+        self::script('admin', ['jquery']);
+        self::script('unsaved', ['jquery']);
         wp_localize_script('yrwp-admin', 'YRWP_ADMIN', [
+            'copied' => I18N::t('shortcode_copied'),
+            'confirmReset' => I18N::t('icon_reset_confirm'),
+        ]);
+
+        if ($screen->base === 'post') self::editor_assets();
+    }
+
+    private static function editor_assets() {
+        self::style('editor', ['yrwp-admin']);
+        self::style('editor-fields', ['yrwp-editor']);
+        self::style('editor-preview', ['yrwp-editor']);
+        self::script('editor', ['jquery']);
+        self::script('preview', ['yrwp-editor']);
+        wp_localize_script('yrwp-editor', 'YRWP_EDITOR', [
             'ajax' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('yrwp_admin'),
-            'codeEditor' => $settings ? $settings : null,
-            'templateEditor' => $template_settings ? $template_settings : null,
-            'tokenCopied' => I18N::get_language() === 'uk' ? 'Токен скопійовано.' : (I18N::get_language() === 'nb' ? 'Token kopiert.' : 'Token copied to clipboard.'),
-            'geoUnsupported' => I18N::t('geo_unsupported'),
-            'geoDenied' => I18N::t('geo_denied'),
-            'shortcodeCopied' => I18N::get_language() === 'uk' ? 'Шорткод скопійовано.' : (I18N::get_language() === 'nb' ? 'Shortcode kopiert.' : 'Shortcode copied to clipboard.'),
+            // False when the user has switched syntax highlighting off: plain fields then.
+            'css' => wp_enqueue_code_editor(['type' => 'text/css']),
+            'html' => wp_enqueue_code_editor(['type' => 'text/html', 'codemirror' => ['lint' => false]]),
+            'texts' => [
+                'pick' => I18N::t('city_help'),
+                'noCity' => I18N::t('no_city'),
+                'geoUnsupported' => I18N::t('geo_unsupported'),
+                'geoDenied' => I18N::t('geo_denied'),
+            ],
         ]);
-        wp_enqueue_script('code-editor');
-        wp_enqueue_style('code-editor');
     }
 
     public static function ajax_city_search() {
         check_ajax_referer('yrwp_admin', 'nonce');
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(Roles::EDIT)) {
             wp_send_json_error(['message' => 'Forbidden'], 403);
         }
 
-        $q = sanitize_text_field($_GET['q'] ?? '');
+        $q = sanitize_text_field(wp_unslash($_GET['q'] ?? ''));
         if (mb_strlen($q) < 2) wp_send_json_success(['results' => []]);
 
         $url = add_query_arg([
-            'name' => $q,
+            'name' => rawurlencode($q),
             'count' => 8,
             'language' => 'en',
             'format' => 'json'

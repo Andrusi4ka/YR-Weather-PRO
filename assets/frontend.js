@@ -175,42 +175,47 @@
     }, 60000);
   }
 
-  function initWidget(el){
-    const id = el.getAttribute('data-yrwp-id');
-    const mode = el.getAttribute('data-yrwp-mode');
-    if (mode !== 'visitor_geo') return;
-
+  /* The place is the visitor's: asked for, then the widget drawn for it comes by REST. */
+  async function initWidget(el){
+    const isRaw = el.hasAttribute('data-yrwp-raw');
     const body = el.querySelector('.yrwp-body');
-    if (!navigator.geolocation) {
-      body.textContent = YRWP_FRONT.strings.unsupported;
-      return;
+    const strings = YRWP_FRONT.strings;
+    const say = (text) => { body.textContent = text; };
+
+    if (!navigator.geolocation) return say(strings.unsupported);
+
+    let coords;
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject);
+      });
+      coords = position.coords;
+    } catch (err) {
+      return say(strings.denied);
     }
 
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const lat = pos.coords.latitude;
-      const lon = pos.coords.longitude;
-
+    try {
       const url = new URL(YRWP_FRONT.rest);
-      url.searchParams.set('id', id);
-      url.searchParams.set('lat', lat);
-      url.searchParams.set('lon', lon);
+      url.searchParams.set('id', el.getAttribute('data-yrwp-id'));
+      // About 1 km: all the forecast needs to know.
+      url.searchParams.set('lat', coords.latitude.toFixed(2));
+      url.searchParams.set('lon', coords.longitude.toFixed(2));
 
-      const res = await fetch(url.toString(), { headers: { 'X-WP-Nonce': YRWP_FRONT.nonce }});
-      const data = await res.json();
-      if (!data.ok) {
-        body.textContent = YRWP_FRONT.strings.unavailable;
-        return;
-      }
+      const data = await (await fetch(url.toString())).json();
+      if (!data.ok) return say(strings.unavailable);
+
+      // One's own HTML and JSON stand alone, without the plugin's box.
+      const target = isRaw ? el : body;
       body.classList.remove('yrwp-loading');
-      body.innerHTML = data.html;
-      updateLiveTimes(body);
-    }, () => {
-      body.textContent = YRWP_FRONT.strings.denied;
-    });
+      target.innerHTML = data.html;
+      updateLiveTimes(target);
+    } catch (err) {
+      say(strings.unavailable);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function(){
     startLiveTimeUpdates();
-    document.querySelectorAll('.yrwp-widget').forEach(initWidget);
+    document.querySelectorAll('[data-yrwp-mode="visitor_geo"]').forEach(initWidget);
   });
 })();

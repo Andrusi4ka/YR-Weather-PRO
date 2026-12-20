@@ -1,156 +1,31 @@
-.yrwp-city-dd {
-  border: 1px solid #ccd0d4;
-  background: #fff;
-  max-width: 400px;
-  padding: 4px 0;
-  margin-top: 4px;
-  border-radius: 5px;
+/* The plugin's one accent colour, Relevant Slider's, whatever the user's admin
+   colour scheme: WordPress colours its own controls in here with the scheme's
+   --wp-admin-theme-color, set to the plugin's. */
+#yrwp_settings,
+#yrwp_shortcode,
+.yrwp-settings,
+.yrwp-shortcode-box {
+  --yrwp-accent: #2271b1;
+  --yrwp-accent-darker: #135e96;
+  --wp-admin-theme-color: var(--yrwp-accent);
+  --wp-admin-theme-color--rgb: 34, 113, 177;
+  --wp-admin-theme-color-darker-10: var(--yrwp-accent-darker);
+  --wp-admin-theme-color-darker-10--rgb: 19, 94, 150;
+  --wp-admin-theme-color-darker-20: #0a4b78;
+  --wp-admin-theme-color-darker-20--rgb: 10, 75, 120;
 }
 
-.yrwp-city-item {
-  padding: 6px 10px;
-  cursor: pointer;
+#yrwp_settings a,
+.yrwp-settings a:not(.nav-tab, .button) {
+  color: var(--yrwp-accent);
 }
 
-.yrwp-city-item:hover {
-  background: #f1f1f1;
+#yrwp_settings a:hover,
+.yrwp-settings a:not(.nav-tab, .button):hover {
+  color: var(--yrwp-accent-darker);
 }
 
-.yrwp-editor-row th {
-  vertical-align: top;
-  padding-top: 22px;
-}
-
-.yrwp-editor-row td {
-  padding-top: 14px;
-  padding-bottom: 22px;
-}
-
-.yrwp-editor-row td > textarea,
-.yrwp-editor-row td > .CodeMirror,
-.yrwp-editor-row td .CodeMirror {
-  width: 100% !important;
-  max-width: 980px;
-  border: 1px solid #cfcfcf;
-  border-radius: 5px;
-  overflow: hidden;
-  box-shadow: 0 8px 20px rgba(40, 40, 40, 0.04);
-}
-
-.yrwp-editor-row td > textarea {
-  min-height: 220px;
-  padding: 16px 18px;
-  background: linear-gradient(180deg, rgba(248, 248, 248, 0.96), rgba(255, 255, 255, 0.98));
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.yrwp-editor-row-css td > textarea {
-  min-height: 180px;
-}
-
-.yrwp-editor-row td .CodeMirror {
-  height: auto;
-  min-height: 240px;
-  background: #fbfbfb;
-}
-
-.yrwp-editor-row-css td .CodeMirror {
-  min-height: 200px;
-}
-
-.yrwp-editor-row td .CodeMirror-gutters {
-  background: #f1f1f1;
-  border-right: 1px solid #dddddd;
-}
-
-.yrwp-editor-row td .CodeMirror-scroll {
-  min-height: 240px;
-}
-
-.yrwp-editor-row-css td .CodeMirror-scroll {
-  min-height: 200px;
-}
-
-.yrwp-editor-row td .description {
-  max-width: 980px;
-  margin: 12px 0 0;
-  color: #666;
-}
-
-.yrwp-editor-row td .description code,
-.yrwp-manual-token-help code {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f0f0f0;
-  color: #444;
-  font-size: 12px;
-  border: 1px solid #d8d8d8;
-}
-
-.yrwp-manual-token-help {
-  max-width: 980px;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border: 1px solid #dddddd;
-  border-radius: 12px;
-  background: #fafafa;
-}
-
-.yrwp-manual-token-help strong {
-  display: block;
-  margin-bottom: 8px;
-  color: #333;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
-
-.yrwp-manual-token-help ul {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  display: block;
-}
-
-.yrwp-manual-token-help li {
-  margin: 0 0 8px;
-  padding: 0;
-  color: #555;
-  line-height: 1.55;
-}
-
-.yrwp-manual-token-help li code {
-  margin-right: 6px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.yrwp-manual-token-help li code:hover,
-.yrwp-manual-token-help li code:focus {
-  background: #e7e7e7;
-  border-color: #cfcfcf;
-  color: #333;
-}
-
-.yrwp-manual-token-help li code.yrwp-token-copied {
-  background: #ececec;
-  border-color: #c8c8c8;
-  color: #2f2f2f;
-}
-
-.yrwp-row-custom-long-text textarea,
-.yrwp-row-custom-short-text input[type="text"] {
-  width: 100%;
-  max-width: 980px;
-  border-radius: 12px;
-  border-color: #cfcfcf;
-}
-
-.yrwp-row-custom-long-text td {
-  display: block !important;
-}
-
+/* The widget list, the shortcode box and the settings page. */
 .yrwp-info-page {
   max-width: 860px;
   margin-top: 22px;
@@ -165,15 +40,6 @@
   margin-bottom: 28px;
   padding-bottom: 18px;
   border-bottom: 1px solid #d7dde4;
-}
-
-.yrwp-info-kicker {
-  margin: 0 0 8px;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .yrwp-info-header h2 {
@@ -258,50 +124,6 @@
   border: 1px solid #e5e7eb;
 }
 
-body.post-type-yrwp_widget input[type="text"],
-body.post-type-yrwp_widget input[type="email"],
-body.post-type-yrwp_widget input[type="number"],
-body.post-type-yrwp_widget select,
-body.post-type-yrwp_widget textarea,
-body.toplevel_page_yrwp_main input[type="text"],
-body.toplevel_page_yrwp_main input[type="email"],
-body.toplevel_page_yrwp_main input[type="number"],
-body.toplevel_page_yrwp_main select,
-body.toplevel_page_yrwp_main textarea {
-  border-radius: 5px;
-}
-
-body.post-type-yrwp_widget .form-table td input.regular-text,
-body.post-type-yrwp_widget .form-table td textarea.regular-text,
-body.post-type-yrwp_widget .form-table td select,
-body.toplevel_page_yrwp_main .form-table td input.regular-text,
-body.toplevel_page_yrwp_main .form-table td textarea.regular-text,
-body.toplevel_page_yrwp_main .form-table td select {
-  width: 100%;
-  max-width: 980px;
-}
-
-body.post-type-yrwp_widget .form-table td textarea,
-body.toplevel_page_yrwp_main .form-table td textarea {
-  width: 100%;
-  max-width: 980px;
-}
-
-body.post-type-yrwp_widget .form-table td > .CodeMirror,
-body.post-type-yrwp_widget .form-table td > textarea,
-body.post-type-yrwp_widget .form-table td > input.regular-text,
-body.post-type-yrwp_widget .form-table td > select,
-body.post-type-yrwp_widget .form-table td > .yrwp-manual-token-help,
-body.toplevel_page_yrwp_main .form-table td > .CodeMirror,
-body.toplevel_page_yrwp_main .form-table td > textarea,
-body.toplevel_page_yrwp_main .form-table td > input.regular-text,
-body.toplevel_page_yrwp_main .form-table td > select,
-body.toplevel_page_yrwp_main .form-table td > .yrwp-manual-token-help {
-  width: 100%;
-  max-width: 980px;
-  box-sizing: border-box;
-}
-
 .yrwp-admin-toast {
   position: fixed;
   left: 50%;
@@ -326,79 +148,6 @@ body.toplevel_page_yrwp_main .form-table td > .yrwp-manual-token-help {
 .yrwp-admin-toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
-}
-
-.yrwp-template-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.yrwp-template-option__label {
-  display: inline-block;
-}
-
-.yrwp-template-preview-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border: 1px solid #b8bec5;
-  border-radius: 999px;
-  background: #f6f7f7;
-  color: #b8bec5;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  user-select: none;
-  cursor: default;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  margin-bottom: 3px;
-}
-
-.yrwp-template-preview-trigger:hover {
-  border-color: #2271b1;
-  background: #eef6fc;
-  color: #135e96;
-}
-
-.yrwp-template-preview-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 99998;
-  width: 600px;
-  padding: 12px;
-  border: 1px solid #c3c4c7;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: none;
-  transition: opacity 0.14s ease, visibility 0.14s ease;
-  box-sizing: border-box;
-}
-
-.yrwp-template-preview-modal.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.yrwp-template-preview-modal__inner {
-  width: 100%;
-  overflow: hidden;
-  border-radius: 6px;
-  background: #fff;
-}
-
-.yrwp-template-preview-modal__image {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .column-yrwp_shortcode {
@@ -432,4 +181,93 @@ body.toplevel_page_yrwp_main .form-table td > .yrwp-manual-token-help {
 
 .yrwp-shortcode-box.is-sidebar .yrwp-copy-shortcode {
   margin-top: 8px;
+}
+
+.yrwp-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: #f0f0f1;
+  color: #50575e;
+  font-size: 12px;
+}
+
+.yrwp-status.is-on {
+  background: #d7f0dc;
+  color: #00591b;
+}
+
+.column-yrwp_status {
+  width: 110px;
+}
+
+.yrwp-settings .nav-tab-wrapper {
+  margin-bottom: 20px;
+}
+
+.yrwp-icons-intro {
+  max-width: 760px;
+  margin: 0 0 20px;
+}
+
+.yrwp-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  max-width: 1280px;
+}
+
+.yrwp-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+
+.yrwp-icon.is-own {
+  border-color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.yrwp-icon img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.yrwp-icon code {
+  max-width: 100%;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.yrwp-icon form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.yrwp-roles {
+  max-width: 860px;
+}
+
+.yrwp-roles .yrwp-roles__action {
+  width: 110px;
+  text-align: center;
+}
+
+.yrwp-roles tbody th {
+  font-weight: 600;
+}
+
+.yrwp-roles__always {
+  display: block;
+  color: #646970;
+  font-size: 12px;
+  font-weight: 400;
 }

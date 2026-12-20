@@ -3,7 +3,7 @@
 Plugin Name:       YR Weather Pro
 Plugin URI:        https://github.com/Andrusi4ka/YR-Weather-PRO
 Description:       Weather widgets powered by api.met.no (yr.no). Multiple instances, shortcode, geolocation, admin tabs, custom CSS.
-Version:           9.2.0
+Version:           9.3.0
 Requires at least: 6.0
 Requires PHP:      7.4
 Author:            Relevant AS
@@ -18,7 +18,7 @@ Update URI:        https://github.com/Andrusi4ka/YR-Weather-PRO
 
 if (!defined('ABSPATH')) exit;
 
-define('YRWP_VERSION', '9.2.0');
+define('YRWP_VERSION', '9.3.0');
 define('YRWP_REPOSITORY', 'https://github.com/Andrusi4ka/YR-Weather-PRO/');
 define('YRWP_FILE', __FILE__);
 define('YRWP_PATH', plugin_dir_path(__FILE__));
@@ -26,9 +26,17 @@ define('YRWP_URL', plugin_dir_url(__FILE__));
 
 // Reports to Relevant (beacon/README.md): never on the site's own pages.
 require_once YRWP_PATH . 'beacon/load.php';
-Relevant_Beacon_Loader::plugin('yr-weather-pro', __FILE__, 'YR Weather Pro', 'manage_options', 'Andrusi4ka/YR-Weather-PRO');
+Relevant_Beacon_Loader::plugin('yr-weather-pro', __FILE__, 'YR Weather Pro', 'yrwp_edit_widgets', 'Andrusi4ka/YR-Weather-PRO');
 
 require_once YRWP_PATH . 'includes/class-yrwp-plugin.php';
+
+/**
+ * Version of an asset in its address. In a git working copy it follows the
+ * file's changes: the version itself changes only with a release.
+ */
+function yrwp_asset_version($file) {
+    return yrwp_is_working_copy() ? YRWP_VERSION . '.' . filemtime(YRWP_PATH . $file) : YRWP_VERSION;
+}
 
 function yrwp_boot() {
     \YRWP\Plugin::instance();
